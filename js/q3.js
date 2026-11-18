@@ -122,7 +122,7 @@
     const p = feature.properties;
     const jurisdiction = byName.get(p.state_name_2021);
     if (!jurisdiction || !record) return;
-    controls.tooltip.innerHTML = `<strong>${jurisdiction.key}</strong><span>${number(record.count)} hospitalisations</span><small>${record.year} · CSV count</small>`;
+    controls.tooltip.innerHTML = `<div class="q3-tooltip-head"><strong>${jurisdiction.key}</strong><small>${record.year}</small></div><span class="q3-tooltip-value"><b>${number(record.count)}</b><em>hospitalisations</em></span>`;
     controls.tooltip.hidden = false;
     const [x, y] = d3.pointer(event, controls.mapFrame);
     const bounds = controls.mapFrame.getBoundingClientRect();
