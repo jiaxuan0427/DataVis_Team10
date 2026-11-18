@@ -1,0 +1,85 @@
+"Age group","Road user","Sum(Hospitalisations)"
+"0-7","Bus occupant",39
+"0-7","Car driver",44
+"0-7","Car passenger",3423
+"0-7","Car unknown position",153
+"0-7","Heavy transport passenger",14
+"0-7","Heavy transport unknown position",1
+"0-7","Motorcyclist",382
+"0-7","Other or unknown",167
+"0-7","Pedal cyclist",2297
+"0-7","Pedestrian",1450
+"0-7","Pick-up truck or van occupant",35
+"17-25","Bus occupant",218
+"17-25","Car driver",33297
+"17-25","Car passenger",14810
+"17-25","Car unknown position",2103
+"17-25","Heavy transport driver",357
+"17-25","Heavy transport passenger",113
+"17-25","Heavy transport unknown position",44
+"17-25","Motorcyclist",23005
+"17-25","Other or unknown",1247
+"17-25","Pedal cyclist",8127
+"17-25","Pedestrian",4807
+"17-25","Pick-up truck or van occupant",797
+"26-39","Bus occupant",303
+"26-39","Car driver",35255
+"26-39","Car passenger",9693
+"26-39","Car unknown position",2312
+"26-39","Heavy transport driver",1206
+"26-39","Heavy transport passenger",128
+"26-39","Heavy transport unknown position",96
+"26-39","Motorcyclist",26312
+"26-39","Other or unknown",1381
+"26-39","Pedal cyclist",16735
+"26-39","Pedestrian",5338
+"26-39","Pick-up truck or van occupant",736
+"40-64","Bus occupant",774
+"40-64","Car driver",42381
+"40-64","Car passenger",10395
+"40-64","Car unknown position",2660
+"40-64","Heavy transport driver",2741
+"40-64","Heavy transport passenger",197
+"40-64","Heavy transport unknown position",257
+"40-64","Motorcyclist",33479
+"40-64","Other or unknown",2149
+"40-64","Pedal cyclist",30364
+"40-64","Pedestrian",7307
+"40-64","Pick-up truck or van occupant",1025
+"65-74","Bus occupant",396
+"65-74","Car driver",11219
+"65-74","Car passenger",3768
+"65-74","Car unknown position",640
+"65-74","Heavy transport driver",270
+"65-74","Heavy transport passenger",40
+"65-74","Heavy transport unknown position",35
+"65-74","Motorcyclist",3100
+"65-74","Other or unknown",522
+"65-74","Pedal cyclist",5115
+"65-74","Pedestrian",2772
+"65-74","Pick-up truck or van occupant",194
+"75+","Bus occupant",732
+"75+","Car driver",12210
+"75+","Car passenger",4566
+"75+","Car unknown position",662
+"75+","Heavy transport driver",38
+"75+","Heavy transport passenger",27
+"75+","Heavy transport unknown position",4
+"75+","Motorcyclist",885
+"75+","Other or unknown",541
+"75+","Pedal cyclist",1784
+"75+","Pedestrian",3656
+"75+","Pick-up truck or van occupant",100
+"8-16","Bus occupant",122
+"8-16","Car driver",657
+"8-16","Car passenger",6586
+"8-16","Car unknown position",306
+"8-16","Heavy transport driver",2
+"8-16","Heavy transport passenger",34
+"8-16","Heavy transport unknown position",7
+"8-16","Motorcyclist",5159
+"8-16","Other or unknown",338
+"8-16","Pedal cyclist",10940
+"8-16","Pedestrian",3202
+"8-16","Pick-up truck or van occupant",100
+"Missing","Other or unknown",1
