@@ -234,7 +234,6 @@
       .attr('width', width)
       .attr('height', height)
       .attr('preserveAspectRatio', 'xMidYMin meet');
-    svg.append('title').attr('id', 'q1-svg-title').text('Annual hospitalised road traffic injuries in Australia');
     svg.append('desc').attr('id', 'q1-svg-description').text(`Annual counts from ${rows[0].year} to ${rows[rows.length - 1].year}. Bars show counts and a line connects each year.`);
 
     const x = d3.scaleBand().domain(rows.map((row) => row.year)).range([0, plotWidth]).paddingInner(0.24).paddingOuter(0.1);
