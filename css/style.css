@@ -59,6 +59,25 @@
 @media(max-width:680px){.q5-hero{padding-top:35px}.q5-heading{grid-template-columns:36px minmax(0,1fr);gap:10px;margin-top:25px}.q5-heading h1{font-size:clamp(31px,8.8vw,42px)}.q5-lede{font-size:11px;line-height:1.65;margin-top:12px}.q5-dashboard{padding-bottom:35px}.q5-chart-panel{padding:17px 12px 14px}.q5-panel-heading{display:block}.q5-panel-heading h2{font-size:18px}.q5-reset{margin-top:12px}.q5-donut-grid{grid-template-columns:1fr;gap:12px}.q5-donut-card{padding:14px 10px 8px}.q5-donut-frame{width:min(100%,330px)}.q5-legend{justify-content:flex-start;gap:5px 8px}.q5-interpretation{padding:18px}.q5-interpretation h2{font-size:17px}.q5-data-note{gap:10px}}
 @media(prefers-reduced-motion:reduce){.q5-segment,.q5-tooltip,.q5-legend-item{transition:none}}
 
+/* Q2, Q4 and Q5 research question and supporting copy */
+.q2-question,.q4-question,.q5-question{margin:22px 0 0 97px;max-width:720px;border-top:1px solid var(--line);padding-top:11px;color:#61675f}
+.q2-question summary,.q4-question summary,.q5-question summary{width:max-content;cursor:pointer;font-size:10px;font-weight:700;color:var(--green)}
+.q2-question p,.q4-question p,.q5-question p{font:14px/1.6 var(--serif);margin:10px 0 3px;max-width:660px}
+.q2-lede,.q4-lede,.q5-lede{font-size:15px;line-height:1.7}
+.q2-status,.q4-status,.q5-status{font-size:10px}
+.q2-kpi>span,.q4-kpi>span{font-size:11px}.q2-kpi small,.q4-kpi small{font-size:10px}
+.q2-controls label{font-size:11px}.q2-legend span{font-size:11px}.q2-axis-note,.q4-axis-note{font-size:10px}
+.q2-interpretation>p:not(.eyebrow),.q4-interpretation ul,.q5-interpretation ul{font-size:13px;line-height:1.7}
+.q2-interpretation small,.q4-interpretation small,.q5-interpretation small{font-size:10px}
+.q2-data-note,.q4-data-note,.q5-data-note{font-size:10px}
+.q4-chart-heading>div>p:last-child,.q5-panel-heading p:last-child{font-size:12px;line-height:1.65}
+.q4-highlights li strong{font-size:12px}.q4-highlights li small{font-size:10px}
+.q5-legend-item{font-size:11px}
+.q2-question summary:focus-visible,.q4-question summary:focus-visible,.q5-question summary:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
+.q2-legend [hidden]{display:none}
+@media(max-width:850px){.q2-question,.q4-question,.q5-question{margin-left:67px}}
+@media(max-width:680px){.q2-lede,.q4-lede,.q5-lede{font-size:13px;line-height:1.65}.q2-question,.q4-question,.q5-question{margin:18px 0 0 46px}.q2-question p,.q4-question p,.q5-question p{font-size:14px}.q2-interpretation>p:not(.eyebrow),.q4-interpretation ul,.q5-interpretation ul{font-size:12px}.q2-data-note,.q4-data-note,.q5-data-note{font-size:10px}}
+
 /* Render navigation icons as CSS so they are independent of file encoding. */
 .chevron{display:inline-block;width:6px;height:6px;margin-left:7px;border-right:1.5px solid var(--orange);border-bottom:1.5px solid var(--orange);transform:translateY(-2px) rotate(45deg);transition:transform .2s}
 .dropdown-toggle[aria-expanded="true"] .chevron{transform:translateY(1px) rotate(225deg)}
