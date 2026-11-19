@@ -25,6 +25,8 @@
     selectedName: root.querySelector('#q3-selected-name'),
     selectedCount: root.querySelector('#q3-selected-count'),
     ranking: root.querySelector('#q3-ranking'),
+    rankingYear: root.querySelector('#q3-ranking-year'),
+    rankingOrder: root.querySelector('#q3-rank-order'),
     insights: root.querySelector('#q3-insights'),
     status: root.querySelector('#q3-status'),
     play: root.querySelector('#q3-play'),
@@ -51,6 +53,17 @@
   let timer = null;
   let mapProjection;
   let mapPath;
+  let mapPaths = d3.select(null);
+  let trendPoints = d3.select(null);
+  let rankingRows = d3.select(null);
+  let yearRows = new Map();
+  let stateRows = new Map();
+  let tooltipState = null;
+  let tooltipContent = '';
+  let tooltipBounds = null;
+  let tooltipSize = { width: 0, height: 0 };
+  let tooltipPointer = null;
+  let tooltipFrame = 0;
 
   function setStatus(message, error = false) {
     controls.status.textContent = message;
@@ -103,14 +116,14 @@
   }
 
   function atYear(year) {
-    return rows.filter((d) => d.year === year);
+    return yearRows.get(year) || [];
   }
 
   function seriesFor(name) {
     if (name === 'Australia') {
-      return years.map((year) => ({ year, count: d3.sum(rows.filter((d) => d.year === year), (d) => d.count) }));
+      return years.map((year) => ({ year, count: d3.sum(atYear(year), (d) => d.count) }));
     }
-    return rows.filter((d) => d.key === name).sort((a, b) => a.year - b.year);
+    return stateRows.get(name) || [];
   }
 
   function colorScale(year) {
@@ -118,70 +131,124 @@
     return d3.scaleSequential([0, max], d3.interpolateOranges);
   }
 
-  function showTooltip(event, feature, record) {
-    const p = feature.properties;
-    const jurisdiction = byName.get(p.state_name_2021);
+  function setTooltipPosition(clientX, clientY) {
+    if (controls.tooltip.hidden || !tooltipBounds) return;
+    const left = clientX - tooltipBounds.left + 12;
+    const top = clientY - tooltipBounds.top + 12;
+    controls.tooltip.style.left = `${Math.max(6, Math.min(left, tooltipBounds.width - tooltipSize.width - 6))}px`;
+    controls.tooltip.style.top = `${Math.max(6, Math.min(top, tooltipBounds.height - tooltipSize.height - 6))}px`;
+  }
+
+  function flushTooltipPosition() {
+    tooltipFrame = 0;
+    if (tooltipPointer) setTooltipPosition(tooltipPointer.x, tooltipPointer.y);
+  }
+
+  function queueTooltipPosition(event) {
+    tooltipPointer = { x: event.clientX, y: event.clientY };
+    if (!tooltipFrame) tooltipFrame = requestAnimationFrame(flushTooltipPosition);
+  }
+
+  function updateTooltipContent() {
+    if (!tooltipState) return;
+    const jurisdiction = byName.get(tooltipState);
+    const record = atYear(currentYear).find((row) => row.key === tooltipState);
     if (!jurisdiction || !record) return;
-    controls.tooltip.innerHTML = `<div class="q3-tooltip-head"><strong>${jurisdiction.key}</strong><small>${record.year}</small></div><span class="q3-tooltip-value"><b>${number(record.count)}</b><em>hospitalisations</em></span>`;
+    const content = `<div class="q3-tooltip-head"><strong>${jurisdiction.key}</strong><small>${record.year}</small></div><span class="q3-tooltip-value"><b>${number(record.count)}</b><em>hospitalisations</em></span>`;
+    if (content === tooltipContent) return;
+    tooltipContent = content;
+    controls.tooltip.innerHTML = content;
+    tooltipSize = controls.tooltip.getBoundingClientRect();
+    tooltipSize = { width: tooltipSize.width, height: tooltipSize.height };
+  }
+
+  function showTooltip(event, feature, keyboard = false) {
+    const name = feature.properties.state_name_2021;
+    if (!byName.has(name) || !atYear(currentYear).some((record) => record.key === name)) return;
+    tooltipState = name;
     controls.tooltip.hidden = false;
-    const [x, y] = d3.pointer(event, controls.mapFrame);
-    const bounds = controls.mapFrame.getBoundingClientRect();
-    controls.tooltip.style.left = `${Math.max(6, Math.min(x + 12, bounds.width - controls.tooltip.offsetWidth - 6))}px`;
-    controls.tooltip.style.top = `${Math.max(6, Math.min(y + 12, bounds.height - controls.tooltip.offsetHeight - 6))}px`;
+    updateTooltipContent();
+    tooltipBounds = controls.mapFrame.getBoundingClientRect();
+    if (keyboard) {
+      const target = event.currentTarget.getBoundingClientRect();
+      queueTooltipPosition({ clientX: target.left + target.width / 2, clientY: target.top + target.height / 2 });
+    } else {
+      queueTooltipPosition(event);
+    }
   }
 
   function hideTooltip() {
     controls.tooltip.hidden = true;
+    tooltipState = null;
+    tooltipPointer = null;
+    if (tooltipFrame) cancelAnimationFrame(tooltipFrame);
+    tooltipFrame = 0;
   }
 
-  function chooseState(name) {
-    selected = name;
-    controls.state.value = name;
-    render();
+  function updateMapSelection() {
+    mapPaths.each(function (feature) {
+      const isSelected = feature.properties.state_name_2021 === selected;
+      if (this.classList.contains('is-selected') !== isSelected) this.classList.toggle('is-selected', isSelected);
+    });
   }
 
-  function renderMap() {
-    const yearRows = atYear(currentYear);
-    const records = new Map(yearRows.map((d) => [d.key, d]));
+  function updateMapYear() {
+    const records = new Map(atYear(currentYear).map((row) => [row.key, row]));
     const fill = colorScale(currentYear);
+    mapPaths.each(function (feature) {
+      const name = feature.properties.state_name_2021;
+      const record = records.get(name);
+      const nextFill = record ? fill(record.count) : '#e5e3dd';
+      if (this.getAttribute('fill') !== nextFill) this.setAttribute('fill', nextFill);
+      const label = `${name}, ${number(record?.count || 0)} hospitalisations in ${currentYear}. Select to view historical trend.`;
+      if (this.getAttribute('aria-label') !== label) this.setAttribute('aria-label', label);
+    });
+    if (tooltipState) updateTooltipContent();
+  }
+
+  function drawMap() {
     const geoFeatures = features.filter((feature) => byName.has(feature.properties?.state_name_2021));
-    const shapes = mapLayer.selectAll('path').data(geoFeatures, (d) => d.properties.state_code_2021);
-    shapes.exit().remove();
-    const entered = shapes.enter().append('path').attr('class', 'q3-state-shape').attr('d', mapPath);
-    const merged = entered.merge(shapes)
-      .attr('fill', (feature) => {
-        const record = records.get(feature.properties.state_name_2021);
-        return record ? fill(record.count) : '#e5e3dd';
-      })
-      .classed('is-selected', (feature) => feature.properties.state_name_2021 === selected)
+    mapPaths = mapLayer.selectAll('path.q3-state-shape')
+      .data(geoFeatures, (feature) => feature.properties.state_code_2021)
+      .join('path')
+      .attr('class', 'q3-state-shape')
+      .attr('d', mapPath)
       .attr('tabindex', 0)
       .attr('role', 'button')
-      .attr('aria-label', (feature) => {
-        const record = records.get(feature.properties.state_name_2021);
-        return `${feature.properties.state_name_2021}, ${number(record?.count || 0)} hospitalisations in ${currentYear}. Select to view historical trend.`;
-      })
-      .on('pointerenter', (event, feature) => showTooltip(event, feature, records.get(feature.properties.state_name_2021)))
-      .on('pointermove', (event, feature) => showTooltip(event, feature, records.get(feature.properties.state_name_2021)))
+      .on('pointerenter', (event, feature) => showTooltip(event, feature))
+      .on('pointermove', queueTooltipPosition)
       .on('pointerleave', hideTooltip)
-      .on('focus', (event, feature) => showTooltip(event, feature, records.get(feature.properties.state_name_2021)))
+      .on('focus', (event, feature) => showTooltip(event, feature, true))
       .on('blur', hideTooltip)
-      .on('click', (event, feature) => chooseState(feature.properties.state_name_2021))
+      .on('click', (_, feature) => chooseState(feature.properties.state_name_2021))
       .on('keydown', (event, feature) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
           chooseState(feature.properties.state_name_2021);
         }
       });
-    const labels = mapLayer.selectAll('text.q3-state-label')
+
+    mapLayer.selectAll('text.q3-state-label')
       .data(geoFeatures, (feature) => feature.properties.state_code_2021)
-      .join((enter) => enter.append('text')
-        .attr('class', (feature) => feature.properties.state_name_2021 === 'Australian Capital Territory'
-          ? 'q3-state-label q3-state-label-act'
-          : 'q3-state-label')
-        .attr('x', (feature) => mapPath.centroid(feature)[0] + (feature.properties.state_name_2021 === 'Australian Capital Territory' ? 20 : 0))
-        .attr('y', (feature) => mapPath.centroid(feature)[1] - (feature.properties.state_name_2021 === 'Australian Capital Territory' ? 10 : 0))
-        .attr('dy', '0.35em')
-        .text((feature) => byName.get(feature.properties.state_name_2021)?.short || ''));
+      .join('text')
+      .attr('class', (feature) => feature.properties.state_name_2021 === 'Australian Capital Territory'
+        ? 'q3-state-label q3-state-label-act'
+        : 'q3-state-label')
+      .attr('x', (feature) => mapPath.centroid(feature)[0] + (feature.properties.state_name_2021 === 'Australian Capital Territory' ? 20 : 0))
+      .attr('y', (feature) => mapPath.centroid(feature)[1] - (feature.properties.state_name_2021 === 'Australian Capital Territory' ? 10 : 0))
+      .attr('dy', '0.35em')
+      .text((feature) => byName.get(feature.properties.state_name_2021)?.short || '');
+  }
+
+  function chooseState(name) {
+    if (name === selected) return;
+    selected = name;
+    controls.state.value = name;
+    controls.selectedName.textContent = selected;
+    updateSelectedCount();
+    renderTrend();
+    updateMapSelection();
+    updateRankingSelection();
   }
 
   function renderTrend() {
@@ -201,19 +268,55 @@
     const line = d3.line().x((d) => x(d.year)).y((d) => y(d.count)).curve(d3.curveMonotoneX);
     g.selectAll('.q3-trend-area').data([series]).join('path').attr('class', 'q3-trend-area').attr('d', area);
     g.selectAll('.q3-trend-line').data([series]).join('path').attr('class', 'q3-trend-line').attr('d', line);
-    g.selectAll('.q3-trend-point').data(series, (d) => d.year).join('circle').attr('class', (d) => `q3-trend-point${d.year === currentYear ? ' current' : ''}`)
-      .attr('cx', (d) => x(d.year)).attr('cy', (d) => y(d.count)).attr('r', (d) => d.year === currentYear ? 4.5 : 2.5);
+    trendPoints = g.selectAll('.q3-trend-point').data(series, (d) => d.year).join('circle')
+      .attr('class', 'q3-trend-point')
+      .attr('cx', (d) => x(d.year)).attr('cy', (d) => y(d.count)).attr('r', 2.5);
+    updateTrendMarker();
+  }
+
+  function updateTrendMarker() {
+    trendPoints.classed('current', (d) => d.year === currentYear)
+      .attr('r', (d) => d.year === currentYear ? 4.5 : 2.5);
   }
 
   function renderRanking() {
-    const sorted = [...atYear(currentYear)].sort((a, b) => d3.descending(a.count, b.count));
-    const list = d3.select(controls.ranking).selectAll('li').data(sorted, (d) => d.key).join('li')
-      .classed('is-selected', (d) => selected === d.key)
-      .attr('aria-current', (d) => selected === d.key ? 'true' : null)
-      .on('click', (_, d) => chooseState(d.key));
-    list.html((d, i) => `<span class="rank">${String(i + 1).padStart(2, '0')}</span><span class="rank-name">${d.key}</span><strong>${number(d.count)}</strong>`)
-      .attr('tabindex', 0).attr('role', 'button').attr('aria-label', (d) => `Select ${d.key}, rank ${sorted.findIndex((row) => row.key === d.key) + 1}, ${number(d.count)} hospitalisations`)
-      .on('keydown', (event, d) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); chooseState(d.key); } });
+    const sorted = [...atYear(currentYear)];
+    if (controls.rankingOrder.value === 'low-to-high') {
+      sorted.sort((a, b) => d3.ascending(a.count, b.count));
+    } else if (controls.rankingOrder.value === 'alphabetical') {
+      sorted.sort((a, b) => d3.ascending(a.key, b.key));
+    } else {
+      sorted.sort((a, b) => d3.descending(a.count, b.count));
+    }
+    rankingRows = d3.select(controls.ranking).selectAll('li').data(sorted, (d) => d.key).join((enter) => {
+      const item = enter.append('li').attr('tabindex', 0).attr('role', 'button');
+      item.append('span').attr('class', 'rank');
+      item.append('span').attr('class', 'rank-name');
+      item.append('strong');
+      item.on('click', (_, d) => chooseState(d.key))
+        .on('keydown', (event, d) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            chooseState(d.key);
+          }
+        });
+      return item;
+    });
+    rankingRows.order()
+      .attr('aria-label', (d, i) => `Select ${d.key}, rank ${i + 1}, ${number(d.count)} hospitalisations`);
+    rankingRows.select('.rank').text((d, i) => String(i + 1).padStart(2, '0'));
+    rankingRows.select('.rank-name').text((d) => d.key);
+    rankingRows.select('strong').text((d) => number(d.count));
+    updateRankingSelection();
+  }
+
+  function updateRankingSelection() {
+    rankingRows.each(function (d) {
+      const isSelected = selected === d.key;
+      if (this.classList.contains('is-selected') !== isSelected) this.classList.toggle('is-selected', isSelected);
+      if (isSelected) this.setAttribute('aria-current', 'true');
+      else this.removeAttribute('aria-current');
+    });
   }
 
   function renderInsights() {
@@ -222,32 +325,44 @@
     const highest = yearRows[0];
     const lowest = yearRows[yearRows.length - 1];
     const insights = [
-      `<p><strong>${highest.key}</strong> has the highest count in ${currentYear}: ${number(highest.count)} (${d3.format('.1%')(highest.count / total)} of the eight-jurisdiction total).</p>`,
-      `<p><strong>${lowest.key}</strong> has the lowest count: ${number(lowest.count)} hospitalisations.</p>`,
+      `<li><strong>${highest.key}</strong> has the highest count in ${currentYear}: ${number(highest.count)} (${d3.format('.1%')(highest.count / total)} of the eight-jurisdiction total).</li>`,
+      `<li><strong>${lowest.key}</strong> has the lowest count: ${number(lowest.count)} hospitalisations.</li>`,
     ];
     if (currentYear > years[0]) {
       const previous = new Map(atYear(currentYear - 1).map((d) => [d.key, d.count]));
       const changes = yearRows.map((d) => ({ ...d, change: d.count - previous.get(d.key) }));
       const biggestRise = d3.greatest(changes, (d) => d.change);
       const biggestDrop = d3.least(changes, (d) => d.change);
-      insights.push(`<p>Since ${currentYear - 1}, the largest increase is in <strong>${biggestRise.key}</strong> (+${number(biggestRise.change)}); the largest decrease is in <strong>${biggestDrop.key}</strong> (${number(biggestDrop.change)}).</p>`);
+      insights.push(`<li>Since ${currentYear - 1}, the largest increase is in <strong>${biggestRise.key}</strong> (+${number(biggestRise.change)}); the largest decrease is in <strong>${biggestDrop.key}</strong> (${number(biggestDrop.change)}).</li>`);
     }
-    controls.insights.innerHTML = `<div class="q3-insight-copy">${insights.join('')}</div>`;
+    controls.insights.innerHTML = `<ul class="q3-insight-copy">${insights.join('')}</ul>`;
   }
 
-  function render() {
-    controls.year.value = currentYear;
-    controls.yearLabel.textContent = currentYear;
-    controls.mapYear.textContent = currentYear;
-    controls.selectedName.textContent = selected;
+  function updateSelectedCount() {
     const selectedValue = selected === 'Australia'
       ? d3.sum(atYear(currentYear), (d) => d.count)
       : atYear(currentYear).find((d) => d.key === selected)?.count;
     controls.selectedCount.innerHTML = `${number(selectedValue || 0)}<small>hospitalisations in ${currentYear}</small>`;
-    renderMap();
-    renderTrend();
+  }
+
+  function renderYear() {
+    controls.year.value = currentYear;
+    controls.yearLabel.textContent = currentYear;
+    controls.mapYear.textContent = currentYear;
+    controls.rankingYear.textContent = currentYear;
+    updateMapYear();
+    updateSelectedCount();
+    updateTrendMarker();
     renderRanking();
     renderInsights();
+  }
+
+  function render() {
+    controls.selectedName.textContent = selected;
+    drawMap();
+    updateMapSelection();
+    renderTrend();
+    renderYear();
   }
 
   function pause() {
@@ -260,15 +375,17 @@
 
   function play() {
     if (timer) return;
-    if (currentYear >= years[years.length - 1]) currentYear = years[0];
-    render();
+    if (currentYear >= years[years.length - 1]) {
+      currentYear = years[0];
+      renderYear();
+    }
     controls.play.disabled = true;
     controls.pause.disabled = false;
     controls.playStatus.textContent = 'Playing';
     timer = d3.interval(() => {
       if (currentYear >= years[years.length - 1]) { pause(); return; }
       currentYear += 1;
-      render();
+      renderYear();
       if (currentYear === years[years.length - 1]) {
         timer.stop();
         timer = null;
@@ -282,20 +399,33 @@
   controls.year.addEventListener('input', () => {
     pause();
     currentYear = Number(controls.year.value);
-    render();
+    renderYear();
   });
   controls.state.addEventListener('change', () => chooseState(controls.state.value));
+  controls.rankingOrder.addEventListener('change', renderRanking);
   controls.play.addEventListener('click', play);
   controls.pause.addEventListener('click', pause);
   controls.reset.addEventListener('click', () => {
     pause();
     currentYear = years[0];
+    renderYear();
     chooseState('Australia');
+  });
+
+  window.addEventListener('resize', () => {
+    if (controls.tooltip.hidden) return;
+    tooltipBounds = controls.mapFrame.getBoundingClientRect();
+    if (tooltipPointer && !tooltipFrame) tooltipFrame = requestAnimationFrame(flushTooltipPosition);
   });
 
   Promise.all([d3.csv(csvUrl), d3.json(boundaryUrl)])
     .then(([csv, geojson]) => {
       rows = validateData(csv, geojson);
+      yearRows = new Map(years.map((year) => [year, rows.filter((row) => row.year === year)]));
+      stateRows = new Map(jurisdictions.map((jurisdiction) => [
+        jurisdiction.key,
+        rows.filter((row) => row.key === jurisdiction.key).sort((a, b) => a.year - b.year),
+      ]));
       features = normalizeBoundaryWinding(geojson.features);
       const shownFeatures = features.filter((feature) => byName.has(feature.properties?.state_name_2021));
       mapProjection = d3.geoMercator().fitExtent([[20, 14], [mapWidth - 20, mapHeight - 14]], { type: 'FeatureCollection', features: shownFeatures });
