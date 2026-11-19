@@ -90,7 +90,7 @@
       item.setAttribute('aria-hidden', String(!visible));
     });
     const genderLabel = genders.join(' and ');
-    document.querySelector('#q2-svg-title').textContent = `${genderLabel} hospitalisations by road-user group`;
+    svg.attr('aria-label', `Grouped bars comparing ${genderLabel} hospitalisations by road-user group`);
     document.querySelector('#q2-svg-description').textContent = `${genderLabel} bars show recorded hospitalisation counts for each road-user group.`;
     const width = frame.clientWidth;
     const narrow = width < 620;
