@@ -29,6 +29,9 @@
     rankingOrder: root.querySelector('#q3-rank-order'),
     insights: root.querySelector('#q3-insights'),
     status: root.querySelector('#q3-status'),
+    previous: root.querySelector('#q3-previous'),
+    next: root.querySelector('#q3-next'),
+    speed: root.querySelector('#q3-speed'),
     play: root.querySelector('#q3-play'),
     pause: root.querySelector('#q3-pause'),
     reset: root.querySelector('#q3-reset'),
@@ -48,6 +51,7 @@
   trendSvg.attr('viewBox', `0 0 ${trendWidth} ${trendHeight}`).attr('preserveAspectRatio', 'xMidYMid meet');
   let rows = [];
   let features = [];
+  let mapFeatures = [];
   let selected = 'Australia';
   let currentYear = 2011;
   let timer = null;
@@ -57,6 +61,7 @@
   let trendPoints = d3.select(null);
   let rankingRows = d3.select(null);
   let yearRows = new Map();
+  let yearRecordsByYear = new Map();
   let stateRows = new Map();
   let tooltipState = null;
   let tooltipContent = '';
@@ -152,7 +157,7 @@
   function updateTooltipContent() {
     if (!tooltipState) return;
     const jurisdiction = byName.get(tooltipState);
-    const record = atYear(currentYear).find((row) => row.key === tooltipState);
+    const record = yearRecordsByYear.get(currentYear)?.get(tooltipState);
     if (!jurisdiction || !record) return;
     const content = `<div class="q3-tooltip-head"><strong>${jurisdiction.key}</strong><small>${record.year}</small></div><span class="q3-tooltip-value"><b>${number(record.count)}</b><em>hospitalisations</em></span>`;
     if (content === tooltipContent) return;
@@ -164,7 +169,7 @@
 
   function showTooltip(event, feature, keyboard = false) {
     const name = feature.properties.state_name_2021;
-    if (!byName.has(name) || !atYear(currentYear).some((record) => record.key === name)) return;
+    if (!byName.has(name) || !yearRecordsByYear.get(currentYear)?.has(name)) return;
     tooltipState = name;
     controls.tooltip.hidden = false;
     updateTooltipContent();
@@ -192,14 +197,25 @@
     });
   }
 
-  function updateMapYear() {
-    const records = new Map(atYear(currentYear).map((row) => [row.key, row]));
+  function updateMapYear(duration = 0) {
+    const records = yearRecordsByYear.get(currentYear) || new Map();
     const fill = colorScale(currentYear);
+    mapPaths.interrupt('year-fill');
+    if (duration > 0) {
+      mapPaths.transition('year-fill').duration(duration)
+        .attr('fill', (feature) => {
+          const record = records.get(feature.properties.state_name_2021);
+          return record ? fill(record.count) : '#e5e3dd';
+        });
+    } else {
+      mapPaths.attr('fill', (feature) => {
+        const record = records.get(feature.properties.state_name_2021);
+        return record ? fill(record.count) : '#e5e3dd';
+      });
+    }
     mapPaths.each(function (feature) {
       const name = feature.properties.state_name_2021;
       const record = records.get(name);
-      const nextFill = record ? fill(record.count) : '#e5e3dd';
-      if (this.getAttribute('fill') !== nextFill) this.setAttribute('fill', nextFill);
       const label = `${name}, ${number(record?.count || 0)} hospitalisations in ${currentYear}. Select to view historical trend.`;
       if (this.getAttribute('aria-label') !== label) this.setAttribute('aria-label', label);
     });
@@ -207,12 +223,11 @@
   }
 
   function drawMap() {
-    const geoFeatures = features.filter((feature) => byName.has(feature.properties?.state_name_2021));
     mapPaths = mapLayer.selectAll('path.q3-state-shape')
-      .data(geoFeatures, (feature) => feature.properties.state_code_2021)
+      .data(mapFeatures, (feature) => feature.properties.state_code_2021)
       .join('path')
       .attr('class', 'q3-state-shape')
-      .attr('d', mapPath)
+      .attr('d', (feature) => feature.svgPath)
       .attr('tabindex', 0)
       .attr('role', 'button')
       .on('pointerenter', (event, feature) => showTooltip(event, feature))
@@ -229,13 +244,13 @@
       });
 
     mapLayer.selectAll('text.q3-state-label')
-      .data(geoFeatures, (feature) => feature.properties.state_code_2021)
+      .data(mapFeatures, (feature) => feature.properties.state_code_2021)
       .join('text')
       .attr('class', (feature) => feature.properties.state_name_2021 === 'Australian Capital Territory'
         ? 'q3-state-label q3-state-label-act'
         : 'q3-state-label')
-      .attr('x', (feature) => mapPath.centroid(feature)[0] + (feature.properties.state_name_2021 === 'Australian Capital Territory' ? 20 : 0))
-      .attr('y', (feature) => mapPath.centroid(feature)[1] - (feature.properties.state_name_2021 === 'Australian Capital Territory' ? 10 : 0))
+      .attr('x', (feature) => feature.centroid[0] + (feature.properties.state_name_2021 === 'Australian Capital Territory' ? 20 : 0))
+      .attr('y', (feature) => feature.centroid[1] - (feature.properties.state_name_2021 === 'Australian Capital Territory' ? 10 : 0))
       .attr('dy', '0.35em')
       .text((feature) => byName.get(feature.properties.state_name_2021)?.short || '');
   }
@@ -345,16 +360,41 @@
     controls.selectedCount.innerHTML = `${number(selectedValue || 0)}<small>hospitalisations in ${currentYear}</small>`;
   }
 
-  function renderYear() {
+  function animateYearIndicator(element, year, duration) {
+    const indicator = d3.select(element).interrupt('year-indicator');
+    if (!duration) {
+      indicator.text(year).style('opacity', null);
+      return;
+    }
+    const fadeDuration = Math.min(140, duration / 4);
+    indicator.transition('year-indicator').duration(fadeDuration).style('opacity', 0)
+      .on('end', function () {
+        this.textContent = year;
+        d3.select(this).transition('year-indicator').duration(fadeDuration).style('opacity', 1);
+      });
+  }
+
+  function syncYearControls() {
+    controls.previous.disabled = currentYear <= years[0];
+    controls.next.disabled = currentYear >= years[years.length - 1];
+  }
+
+  function renderYear(duration = 0) {
     controls.year.value = currentYear;
-    controls.yearLabel.textContent = currentYear;
-    controls.mapYear.textContent = currentYear;
-    controls.rankingYear.textContent = currentYear;
-    updateMapYear();
+    animateYearIndicator(controls.yearLabel, currentYear, duration);
+    animateYearIndicator(controls.mapYear, currentYear, duration);
+    animateYearIndicator(controls.rankingYear, currentYear, duration);
+    updateMapYear(duration);
     updateSelectedCount();
     updateTrendMarker();
     renderRanking();
     renderInsights();
+    syncYearControls();
+  }
+
+  function selectYear(year, duration = Number(controls.speed.value)) {
+    currentYear = Math.max(years[0], Math.min(years[years.length - 1], Number(year)));
+    renderYear(duration);
   }
 
   function render() {
@@ -376,16 +416,15 @@
   function play() {
     if (timer) return;
     if (currentYear >= years[years.length - 1]) {
-      currentYear = years[0];
-      renderYear();
+      selectYear(years[0], 0);
     }
     controls.play.disabled = true;
     controls.pause.disabled = false;
     controls.playStatus.textContent = 'Playing';
+    const speed = Number(controls.speed.value);
     timer = d3.interval(() => {
       if (currentYear >= years[years.length - 1]) { pause(); return; }
-      currentYear += 1;
-      renderYear();
+      selectYear(currentYear + 1, speed);
       if (currentYear === years[years.length - 1]) {
         timer.stop();
         timer = null;
@@ -393,13 +432,25 @@
         controls.pause.disabled = true;
         controls.playStatus.textContent = 'Complete';
       }
-    }, 1000);
+    }, speed);
   }
 
   controls.year.addEventListener('input', () => {
     pause();
-    currentYear = Number(controls.year.value);
-    renderYear();
+    selectYear(Number(controls.year.value));
+  });
+  controls.previous.addEventListener('click', () => {
+    pause();
+    selectYear(currentYear - 1);
+  });
+  controls.next.addEventListener('click', () => {
+    pause();
+    selectYear(currentYear + 1);
+  });
+  controls.speed.addEventListener('change', () => {
+    if (!timer) return;
+    pause();
+    play();
   });
   controls.state.addEventListener('change', () => chooseState(controls.state.value));
   controls.rankingOrder.addEventListener('change', renderRanking);
@@ -407,8 +458,7 @@
   controls.pause.addEventListener('click', pause);
   controls.reset.addEventListener('click', () => {
     pause();
-    currentYear = years[0];
-    renderYear();
+    selectYear(years[0]);
     chooseState('Australia');
   });
 
@@ -422,6 +472,7 @@
     .then(([csv, geojson]) => {
       rows = validateData(csv, geojson);
       yearRows = new Map(years.map((year) => [year, rows.filter((row) => row.year === year)]));
+      yearRecordsByYear = new Map(years.map((year) => [year, new Map(yearRows.get(year).map((row) => [row.key, row]))]));
       stateRows = new Map(jurisdictions.map((jurisdiction) => [
         jurisdiction.key,
         rows.filter((row) => row.key === jurisdiction.key).sort((a, b) => a.year - b.year),
@@ -430,6 +481,11 @@
       const shownFeatures = features.filter((feature) => byName.has(feature.properties?.state_name_2021));
       mapProjection = d3.geoMercator().fitExtent([[20, 14], [mapWidth - 20, mapHeight - 14]], { type: 'FeatureCollection', features: shownFeatures });
       mapPath = d3.geoPath(mapProjection);
+      mapFeatures = shownFeatures.map((feature) => ({
+        ...feature,
+        svgPath: mapPath(feature),
+        centroid: mapPath.centroid(feature),
+      }));
       controls.state.innerHTML = `<option value="Australia">Australia (all eight)</option>${jurisdictions.map((d) => `<option value="${d.key}">${d.key}</option>`).join('')}`;
       setStatus(`Loaded ${rows.length} verified annual records across all eight jurisdictions and ${shownFeatures.length} ABS boundaries.`);
       render();
