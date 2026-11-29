@@ -162,6 +162,25 @@
     hideTimers.set(tooltip, setTimeout(() => { tooltip.hidden = true; }, reducedMotion ? 0 : 160));
   }
 
+  function updateChartDescriptions() {
+    [
+      { id: '#q5-first-chart-desc', rows: groups.firstNations || [], label: 'First Nations people' },
+      { id: '#q5-non-chart-desc', rows: groups.nonIndigenous || [], label: 'Non-Indigenous Australians' }
+    ].forEach(({ id, rows, label }) => {
+      if (!rows.length) return;
+      const total = d3.sum(rows, (row) => row.count);
+      const largest = d3.greatest(rows, (row) => row.count);
+      const largestShare = total ? largest.count / total * 100 : 0;
+      const selected = selectedCategory ? rows.find((row) => row.category === selectedCategory) : null;
+      const selectionDescription = selected
+        ? ` ${selectedCategory} is selected; its segment is highlighted.`
+        : selectedCategory
+          ? ` ${selectedCategory} is selected in the other chart; no matching segment is present here.`
+          : ' No remoteness category is selected.';
+      document.querySelector(id).textContent = `This donut shows how ${numberFormat(total)} recorded hospitalisations for ${label} are distributed across ${rows.length} remoteness categories. The largest category is ${largest.category}, with ${percentFormat(largestShare)} percent of this group’s total. Focus a segment to hear its count and percentage; use Enter or Space to select it.${selectionDescription} Counts describe recorded hospitalisations, not population-adjusted rates or individual injury risk.`;
+    });
+  }
+
   function updateSelection() {
     d3.selectAll('.q5-segment')
       .classed('q5-selected', (arc) => selectedCategory === arc.data.category)
@@ -170,6 +189,7 @@
     d3.select('#q5-legend').selectAll('.q5-legend-item')
       .classed('q5-legend-selected', (category) => category === selectedCategory)
       .attr('aria-pressed', (category) => String(category === selectedCategory));
+    updateChartDescriptions();
   }
 
   function toggleSelection(category) {
@@ -185,7 +205,7 @@
     const centerY = 132;
     const outerRadius = 101;
     const innerRadius = 61;
-    const svg = d3.select(config.svg).attr('viewBox', `0 0 ${width} ${height}`).attr('role', 'img');
+    const svg = d3.select(config.svg).attr('viewBox', `0 0 ${width} ${height}`).attr('role', 'group');
     const root = svg.selectAll('.q5-donut-root').data([null]).join('g').attr('class', 'q5-donut-root').attr('transform', `translate(${centerX},${centerY})`);
     const pie = d3.pie().sort(null).value((row) => row.count).padAngle(0.012);
     const arc = d3.arc().innerRadius(innerRadius).outerRadius(outerRadius);
@@ -193,7 +213,6 @@
     const arcs = pie(rows);
     const segments = root.selectAll('.q5-segment').data(arcs, (datum) => datum.data.category);
     const enter = segments.enter().append('path').attr('class', 'q5-segment').attr('tabindex', 0).attr('role', 'button')
-      .attr('aria-describedby', config.tooltip.id)
       .attr('aria-label', (datum) => `${groupLabel}, ${datum.data.category}: ${numberFormat(datum.data.count)} hospitalisations, ${percentFormat(datum.data.percentage)} percent`)
       .attr('fill', (datum) => colors(datum.data.category)).attr('d', arc);
     enter.each(function(datum) { this._current = { ...datum, endAngle: datum.startAngle }; });

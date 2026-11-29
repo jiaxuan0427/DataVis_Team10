@@ -34,16 +34,16 @@
 
   const signs = [...document.querySelectorAll('.road-sign-stop')];
   const preview = document.getElementById('road-preview');
+  const previewLive = document.getElementById('road-preview-live');
   if (!preview || signs.length !== stops.length) return;
 
-  function selectStop(index, { focusSign = false, scrollToPreview = false } = {}) {
+  function selectStop(index, { focusSign = false, scrollToPreview = false, announce = true } = {}) {
     const activeStop = Math.max(0, Math.min(stops.length - 1, index));
     const stop = stops[activeStop];
 
     signs.forEach((sign, i) => {
       const selected = i === activeStop;
       sign.classList.toggle('is-active', selected);
-      sign.setAttribute('aria-expanded', String(selected));
       sign.setAttribute('aria-pressed', String(selected));
     });
 
@@ -51,6 +51,7 @@
     document.getElementById('road-preview-title').textContent = stop.title;
     document.getElementById('road-preview-description').textContent = stop.description;
     document.getElementById('road-preview-visual').textContent = stop.visual;
+    if (previewLive && announce) previewLive.textContent = `Stop ${String(activeStop + 1).padStart(2, '0')} of 5 selected. ${stop.title}`;
 
     const link = document.getElementById('road-preview-link');
     link.href = stop.href;
@@ -91,5 +92,5 @@
     });
   });
 
-  selectStop(0);
+  selectStop(0, { announce: false });
 })();

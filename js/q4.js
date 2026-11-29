@@ -173,12 +173,17 @@
 
   function hideTooltip() { tooltip.hidden = true; }
 
-  function renderChart(initial = false) {
+  function renderChart(initial = false, announceState = false) {
     if (!data.length || !frame.clientWidth) return;
     hideTooltip();
     const visibleAges = ageFilter.value === 'all' ? ages : ages.filter((age) => age === ageFilter.value);
     const visibleRoads = roadFilter.value === 'all' ? roads : roads.filter((road) => road === roadFilter.value);
     const visibleRows = data.filter((row) => visibleAges.includes(row.age) && visibleRoads.includes(row.road));
+    const selectedRow = visibleRows.find((row) => rowKey(row) === selectedCellKey);
+    svg.attr('role', 'group')
+      .attr('aria-label', 'Interactive heatmap of recorded hospitalised injuries by age group and road-user category')
+      .select('desc')
+      .text(`The heatmap contains ${visibleRows.length} observed age and road-user combinations. Rows represent road-user categories; columns represent age groups. Current filters: ${visibleAges.length === ages.length ? 'all age groups' : visibleAges[0]}, and ${visibleRoads.length === roads.length ? 'all road-user categories' : visibleRoads[0]}. ${selectedRow ? `Selected combination: ${selectedRow.age}, ${selectedRow.road}, ${numberFormat(selectedRow.count)} hospitalisations. ` : ''}Each keyboard-focusable cell announces its age group, road-user category, and exact count. These are recorded counts, not population-adjusted rates.`);
     const narrow = frame.clientWidth < 620;
     const margin = { top: 14, right: 12, bottom: 58, left: narrow ? 168 : 226 };
     const cellWidth = Math.max(48, Math.min(84, (frame.clientWidth - margin.left - margin.right) / Math.max(1, visibleAges.length)));
@@ -217,7 +222,9 @@
     ).attr('x', (row) => x(row.age)).attr('y', (row) => y(row.road))
       .attr('width', x.bandwidth()).attr('height', y.bandwidth()).attr('rx', 2);
     hasRendered = true;
-    setStatus(`Showing ${visibleRows.length} observed combinations across ${visibleAges.length} age groups and ${visibleRoads.length} road-user categories. The colour scale stays fixed to all valid data.`);
+    if (initial || announceState) {
+      setStatus(`Showing ${visibleRows.length} observed combinations for ${ageFilter.selectedOptions[0]?.textContent.trim() || 'all age groups'} and ${roadFilter.selectedOptions[0]?.textContent.trim() || 'all road-user categories'}. The colour scale stays fixed to all valid data.`);
+    }
   }
 
   function reset() {
@@ -228,7 +235,7 @@
     selectionInfo.textContent = '';
     updateTopListSelection();
     hideTooltip();
-    renderChart();
+    renderChart(false, true);
   }
   function scheduleResize() { cancelAnimationFrame(resizeFrame); resizeFrame = requestAnimationFrame(() => renderChart()); }
   function initialize() {
@@ -237,8 +244,8 @@
       data = validate(rows);
       populateFilters();
       updateSummaries();
-      roadFilter.addEventListener('change', () => { hideTooltip(); renderChart(); });
-      ageFilter.addEventListener('change', () => { hideTooltip(); renderChart(); });
+      roadFilter.addEventListener('change', () => { hideTooltip(); renderChart(false, true); });
+      ageFilter.addEventListener('change', () => { hideTooltip(); renderChart(false, true); });
       resetButton.addEventListener('click', reset);
       renderChart(true);
     }).catch((error) => {

@@ -17,6 +17,12 @@
 
   const pad = (number) => String(number).padStart(2, '0');
 
+  function announceCard(card, side) {
+    liveRegion.textContent = side === 'details'
+      ? 'Card details shown. Press Escape to return to the front.'
+      : 'Card front shown.';
+  }
+
   function setFlipped(card, flipped) {
     const front = card.querySelector('.resource-face-front');
     const back = card.querySelector('.resource-face-back');
@@ -44,8 +50,12 @@
     const incoming = cards[nextIndex];
     const focusWasInOutgoing = outgoing.contains(document.activeElement);
     setFlipped(outgoing, false);
+    outgoing.setAttribute('aria-hidden', 'true');
+    outgoing.inert = true;
     setFlipped(incoming, false);
     incoming.hidden = false;
+    incoming.removeAttribute('aria-hidden');
+    incoming.inert = false;
     incoming.classList.remove('is-active', 'is-entering-next', 'is-entering-previous', 'is-exiting-next', 'is-exiting-previous');
     incoming.classList.add(direction === 'next' ? 'is-entering-next' : 'is-entering-previous');
     outgoing.classList.remove('is-entering-next', 'is-entering-previous', 'is-exiting-next', 'is-exiting-previous');
@@ -64,7 +74,9 @@
       outgoing.classList.remove('is-active', 'is-exiting-next', 'is-exiting-previous');
       transitioning = false;
       updateProgress();
-      liveRegion.textContent = `Resource ${pad(activeIndex + 1)} of ${pad(cards.length)}: ${incoming.dataset.resourceTitle}.`;
+      if (!focusWasInOutgoing) {
+        liveRegion.textContent = `Resource ${pad(activeIndex + 1)} of ${pad(cards.length)}: ${incoming.dataset.resourceTitle}.`;
+      }
       if (focusWasInOutgoing) incoming.querySelector('.resource-face-front')?.focus({ preventScroll: true });
     }, transitionDuration);
   }
@@ -72,6 +84,8 @@
   cards.forEach((card, index) => {
     setFlipped(card, false);
     card.hidden = index !== activeIndex;
+    card.inert = index !== activeIndex;
+    if (index !== activeIndex) card.setAttribute('aria-hidden', 'true');
     card.classList.toggle('is-active', index === activeIndex);
     card.dataset.resourceTitle = card.querySelector('h2')?.textContent.trim() || `Resource ${pad(index + 1)}`;
 
@@ -82,12 +96,21 @@
         return;
       }
       setFlipped(card, true);
-      card.querySelector('.resource-face-back')?.focus({ preventScroll: true });
+      card.querySelector('.resource-face-back h2')?.focus({ preventScroll: true });
+      announceCard(card, 'details');
     });
     card.querySelector('.resource-face-back')?.addEventListener('click', (event) => {
       if (event.target.closest('a, button')) return;
       setFlipped(card, false);
       card.querySelector('.resource-face-front')?.focus({ preventScroll: true });
+      announceCard(card, 'front');
+    });
+    card.querySelector('.resource-face-back h2')?.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      setFlipped(card, false);
+      card.querySelector('.resource-face-front')?.focus({ preventScroll: true });
+      announceCard(card, 'front');
     });
   });
 
@@ -106,6 +129,7 @@
       event.preventDefault();
       setFlipped(cards[activeIndex], false);
       cards[activeIndex].querySelector('.resource-face-front')?.focus({ preventScroll: true });
+      announceCard(cards[activeIndex], 'front');
     }
   });
 

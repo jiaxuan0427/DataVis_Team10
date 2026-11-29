@@ -28,6 +28,9 @@
     rankingYear: root.querySelector('#q3-ranking-year'),
     rankingOrder: root.querySelector('#q3-rank-order'),
     insights: root.querySelector('#q3-insights'),
+    mapDescription: root.querySelector('#q3-map-desc'),
+    trendDescription: root.querySelector('#q3-trend-desc'),
+    selectionAnnouncement: root.querySelector('#q3-selection-announcement'),
     status: root.querySelector('#q3-status'),
     previous: root.querySelector('#q3-previous'),
     next: root.querySelector('#q3-next'),
@@ -194,6 +197,7 @@
     mapPaths.each(function (feature) {
       const isSelected = feature.properties.state_name_2021 === selected;
       if (this.classList.contains('is-selected') !== isSelected) this.classList.toggle('is-selected', isSelected);
+      this.setAttribute('aria-pressed', String(isSelected));
     });
   }
 
@@ -216,9 +220,10 @@
     mapPaths.each(function (feature) {
       const name = feature.properties.state_name_2021;
       const record = records.get(name);
-      const label = `${name}, ${number(record?.count || 0)} hospitalisations in ${currentYear}. Select to view historical trend.`;
+      const label = `${name}: ${number(record?.count ?? 0)} hospitalisations in ${currentYear}. Activate to select this jurisdiction and update the historical trend.`;
       if (this.getAttribute('aria-label') !== label) this.setAttribute('aria-label', label);
     });
+    controls.mapDescription.textContent = `Interactive map of recorded hospitalisations in ${currentYear} across all eight Australian states and territories. Focus a jurisdiction to hear its full name and exact count; activate it with Enter or Space to select it and update the historical trend. Map colours compare recorded counts within this year. Counts are not population-adjusted rates.`;
     if (tooltipState) updateTooltipContent();
   }
 
@@ -264,10 +269,31 @@
     renderTrend();
     updateMapSelection();
     updateRankingSelection();
+    const selectedCount = selected === 'Australia'
+      ? d3.sum(atYear(currentYear), (record) => record.count)
+      : atYear(currentYear).find((record) => record.key === selected)?.count || 0;
+    controls.selectionAnnouncement.textContent = `Selected ${selected}: ${number(selectedCount)} hospitalisations in ${currentYear}. The historical trend now shows ${selected} from 2011 to 2021.`;
+  }
+
+  function updateTrendDescription(series) {
+    const first = series[0];
+    const last = series[series.length - 1];
+    const highest = d3.greatest(series, (record) => record.count);
+    const lowest = d3.least(series, (record) => record.count);
+    const change = last.count - first.count;
+    const changeDescription = change > 0
+      ? `increased by ${number(change)}`
+      : change < 0
+        ? `decreased by ${number(Math.abs(change))}`
+        : 'remained unchanged';
+    const highlighted = series.find((record) => record.year === currentYear);
+    trendSvg.attr('aria-label', `Historical annual hospitalisation trend for ${selected}`);
+    controls.trendDescription.textContent = `Annual recorded hospitalisations for ${selected} from 2011 to 2021. The count ${changeDescription}, from ${number(first.count)} in 2011 to ${number(last.count)} in 2021. The highest count was ${number(highest.count)} in ${highest.year}; the lowest was ${number(lowest.count)} in ${lowest.year}. The chart highlights ${currentYear}${highlighted ? `, with ${number(highlighted.count)} hospitalisations` : ''}. Counts are not population-adjusted rates.`;
   }
 
   function renderTrend() {
     const series = seriesFor(selected);
+    updateTrendDescription(series);
     const innerWidth = trendWidth - trendMargin.left - trendMargin.right;
     const innerHeight = trendHeight - trendMargin.top - trendMargin.bottom;
     const x = d3.scaleLinear().domain([2011, 2021]).range([0, innerWidth]);
@@ -304,22 +330,18 @@
       sorted.sort((a, b) => d3.descending(a.count, b.count));
     }
     rankingRows = d3.select(controls.ranking).selectAll('li').data(sorted, (d) => d.key).join((enter) => {
-      const item = enter.append('li').attr('tabindex', 0).attr('role', 'button');
-      item.append('span').attr('class', 'rank');
-      item.append('span').attr('class', 'rank-name');
-      item.append('strong');
-      item.on('click', (_, d) => chooseState(d.key))
-        .on('keydown', (event, d) => {
-          if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            chooseState(d.key);
-          }
-        });
+      const item = enter.append('li');
+      const button = item.append('button').attr('type', 'button').attr('class', 'q3-rank-select');
+      button.append('span').attr('class', 'rank');
+      button.append('span').attr('class', 'rank-name');
+      button.append('strong');
+      button.on('click', (_, d) => chooseState(d.key));
       return item;
     });
-    rankingRows.order()
-      .attr('aria-label', (d, i) => `Select ${d.key}, rank ${i + 1}, ${number(d.count)} hospitalisations`);
-    rankingRows.select('.rank').text((d, i) => String(i + 1).padStart(2, '0'));
+    rankingRows.order();
+    rankingRows.select('.q3-rank-select')
+      .attr('aria-label', (d, i) => `Select ${d.key}, position ${i + 1} of ${sorted.length} in the current order, ${number(d.count)} hospitalisations in ${currentYear}`)
+      .select('.rank').text((d, i) => String(i + 1).padStart(2, '0'));
     rankingRows.select('.rank-name').text((d) => d.key);
     rankingRows.select('strong').text((d) => number(d.count));
     updateRankingSelection();
@@ -329,8 +351,7 @@
     rankingRows.each(function (d) {
       const isSelected = selected === d.key;
       if (this.classList.contains('is-selected') !== isSelected) this.classList.toggle('is-selected', isSelected);
-      if (isSelected) this.setAttribute('aria-current', 'true');
-      else this.removeAttribute('aria-current');
+      this.querySelector('.q3-rank-select')?.setAttribute('aria-pressed', String(isSelected));
     });
   }
 
@@ -386,6 +407,7 @@
     animateYearIndicator(controls.rankingYear, currentYear, duration);
     updateMapYear(duration);
     updateSelectedCount();
+    updateTrendDescription(seriesFor(selected));
     updateTrendMarker();
     renderRanking();
     renderInsights();

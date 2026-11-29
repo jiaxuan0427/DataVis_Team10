@@ -80,7 +80,7 @@
 
   function hideTooltip() { tooltip.hidden = true; }
 
-  function renderChart(initial = false) {
+  function renderChart(initial = false, announceState = false) {
     if (!data.length || !frame.clientWidth) return;
     const rows = sortedRows();
     const genders = genderDisplaySelect.value === 'both' ? ['Male', 'Female'] : [genderDisplaySelect.value === 'male' ? 'Male' : 'Female'];
@@ -90,8 +90,10 @@
       item.setAttribute('aria-hidden', String(!visible));
     });
     const genderLabel = genders.join(' and ');
-    svg.attr('aria-label', `Grouped bars comparing ${genderLabel} hospitalisations by road-user group`);
-    document.querySelector('#q2-svg-description').textContent = `${genderLabel} bars show recorded hospitalisation counts for each road-user group.`;
+    svg.attr('aria-label', 'Grouped bar chart of hospitalised road injury counts by road-user category and gender');
+    const filterLabel = filterSelect.selectedOptions[0]?.textContent.trim() || 'All road-user groups';
+    const sortLabel = sortSelect.selectedOptions[0]?.textContent.trim() || 'Default order';
+    document.querySelector('#q2-svg-description').textContent = `Horizontal bars show recorded ${genderLabel.toLowerCase()} hospitalisation counts for ${rows.length} of ${data.length} road-user categories. Current category filter: ${filterLabel}. Current order: ${sortLabel}. Each keyboard-focusable bar announces its category, gender, exact count, and comparison difference. These are recorded counts, not population-adjusted rates.`;
     const width = frame.clientWidth;
     const narrow = width < 620;
     const margin = { top: 20, right: narrow ? 18 : 34, bottom: 46, left: narrow ? 158 : 218 };
@@ -124,7 +126,7 @@
       const visibleBars = barEnter.merge(bars);
       const paired = genders.length === 2;
       visibleBars.attr('tabindex', 0).attr('role', 'graphics-symbol').attr('fill', (gender) => colors[gender.toLowerCase()])
-        .attr('aria-label', (gender) => `${categoryRow.category}, ${gender}: ${numberFormat(categoryRow[gender.toLowerCase()])} hospitalisations; difference ${numberFormat(categoryRow.absoluteDifference)}`)
+        .attr('aria-label', (gender) => `${categoryRow.category}, ${gender}: ${numberFormat(categoryRow[gender.toLowerCase()])} hospitalisations. Difference between genders: ${numberFormat(categoryRow.absoluteDifference)}, with ${categoryRow.difference >= 0 ? 'Male' : 'Female'} higher.`)
         .transition().duration(initial ? (motionDuration ? 650 : 0) : motionDuration)
         .style('opacity', 1)
         .attr('y', (gender) => paired ? (gender === 'Male' ? 2 : y.bandwidth() / 2 + 1) : 2)
@@ -134,13 +136,13 @@
     groups.exit().transition().duration(motionDuration).style('opacity', 0).remove();
     merged.selectAll('.q2-bar').on('pointerenter focusin', function(event, row) { chart.classed('q2-has-highlight', true); merged.classed('q2-dimmed', (item) => item.category !== row.category); this.parentNode.classList.add('q2-selected'); showTooltip(event, row); }).on('pointermove', showTooltip).on('pointerleave focusout', function() { merged.classed('q2-dimmed', false); merged.classed('q2-selected', false); chart.classed('q2-has-highlight', false); hideTooltip(); });
     hasRendered = true;
-    setStatus(`Showing ${genders.join(' and ')} counts for ${rows.length} of ${data.length} road-user groups.`);
+    if (initial || announceState) setStatus(`Showing ${genders.join(' and ')} counts for ${rows.length} of ${data.length} road-user groups. ${filterLabel}. ${sortLabel}.`);
   }
 
-  function reset() { sortSelect.value = 'default'; genderDisplaySelect.value = 'both'; filterSelect.value = 'all'; renderChart(); }
+  function reset() { sortSelect.value = 'default'; genderDisplaySelect.value = 'both'; filterSelect.value = 'all'; renderChart(false, true); }
   function initialize() {
     if (!window.d3) { setStatus('D3.js did not load. Refresh the page and try again.', true); return; }
-    loadData().then((rows) => { data = validate(rows); updateSummary(); sortSelect.addEventListener('change', () => { hideTooltip(); renderChart(); }); genderDisplaySelect.addEventListener('change', () => { hideTooltip(); renderChart(); }); filterSelect.addEventListener('change', () => { hideTooltip(); renderChart(); }); resetButton.addEventListener('click', reset); renderChart(!hasRendered); }).catch((error) => { console.error('Q2 visualisation could not be initialized:', error); setStatus(`Q2 data could not be loaded: ${error.message} Use a local web server to load the CSV.`, true); });
+    loadData().then((rows) => { data = validate(rows); updateSummary(); sortSelect.addEventListener('change', () => { hideTooltip(); renderChart(false, true); }); genderDisplaySelect.addEventListener('change', () => { hideTooltip(); renderChart(false, true); }); filterSelect.addEventListener('change', () => { hideTooltip(); renderChart(false, true); }); resetButton.addEventListener('click', reset); renderChart(!hasRendered); }).catch((error) => { console.error('Q2 visualisation could not be initialized:', error); setStatus(`Q2 data could not be loaded: ${error.message} Use a local web server to load the CSV.`, true); });
   }
   window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => renderChart(), 120); }, { passive: true });
   if (view && frame) { new MutationObserver(() => { if (!view.hidden) renderChart(!hasRendered); }).observe(view, { attributes: true, attributeFilter: ['hidden'] }); initialize(); }

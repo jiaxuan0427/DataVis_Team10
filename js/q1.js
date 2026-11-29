@@ -174,6 +174,14 @@
     tooltip.style.top = `${top}px`;
   }
 
+  function describeDataPoint(row, byYear, markType) {
+    const previous = byYear.get(row.year - 1);
+    if (!previous) return `${markType} for ${row.year}: ${numberFormat(row.count)} hospitalisations. Change from previous year unavailable. Press Enter or Space to pin or dismiss the tooltip.`;
+    const change = row.count - previous.count;
+    const changeText = `${change > 0 ? '+' : change < 0 ? 'minus ' : ''}${numberFormat(Math.abs(change))} (${percentFormat((change / previous.count) * 100)}%)`;
+    return `${markType} for ${row.year}: ${numberFormat(row.count)} hospitalisations. Change from previous year: ${changeText}. Press Enter or Space to pin or dismiss the tooltip.`;
+  }
+
   function hideTooltip() {
     if (tooltipPinned) return;
     tooltip.hidden = true;
@@ -184,6 +192,14 @@
       .on('pointerenter focus', (event, row) => showTooltip(event, row, byYear))
       .on('pointermove', (event, row) => { if (!tooltipPinned) showTooltip(event, row, byYear); })
       .on('pointerleave blur', hideTooltip)
+      .on('keydown', (event, row) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        if (tooltipPinned && tooltip.dataset.year === String(row.year)) {
+          tooltipPinned = false;
+          tooltip.hidden = true;
+        } else showTooltip(event, row, byYear, true);
+      })
       .on('click', (event, row) => {
         if (tooltipPinned && tooltip.dataset.year === String(row.year)) {
           tooltipPinned = false;
@@ -234,7 +250,8 @@
       .attr('width', width)
       .attr('height', height)
       .attr('preserveAspectRatio', 'xMidYMin meet');
-    svg.append('desc').attr('id', 'q1-svg-description').text(`Annual counts from ${rows[0].year} to ${rows[rows.length - 1].year}. Bars show counts and a line connects each year.`);
+    const rangeStats = calculateStatistics(rows);
+    svg.append('desc').attr('id', 'q1-svg-description').text(`Combined bar and line chart of recorded non-fatal hospitalisations from ${rows[0].year} to ${rows[rows.length - 1].year}. Each bar and point represents one calendar year. The highest count in this selection is ${rangeStats.highest.year}, with ${numberFormat(rangeStats.highest.count)} hospitalisations; the lowest is ${rangeStats.lowest.year}, with ${numberFormat(rangeStats.lowest.count)}. Focus a bar or point to hear its count and year-on-year change. Counts are not population-adjusted rates.`);
 
     const x = d3.scaleBand().domain(rows.map((row) => row.year)).range([0, plotWidth]).paddingInner(0.24).paddingOuter(0.1);
     const upperBound = d3.max(rows, (row) => row.count) || 1;
@@ -270,8 +287,9 @@
       .attr('rx', 2)
       .attr('fill', barColor)
       .attr('tabindex', 0)
-      .attr('role', 'graphics-symbol')
-      .attr('aria-label', (row) => `${row.year}: ${numberFormat(row.count)} hospitalisations`);
+      .attr('role', 'button')
+      .attr('aria-controls', 'q1-tooltip')
+      .attr('aria-label', (row) => describeDataPoint(row, byYear, 'Bar'));
 
     const line = d3.line().x((row) => x(row.year) + x.bandwidth() / 2).y((row) => y(row.count));
     chart.append('path').datum(rows).attr('class', 'q1-trend-line').attr('d', line);
@@ -282,8 +300,9 @@
       .attr('cy', (row) => y(row.count))
       .attr('r', (row) => annotationYears.includes(row.year) ? 5 : 3.5)
       .attr('tabindex', 0)
-      .attr('role', 'graphics-symbol')
-      .attr('aria-label', (row) => `${row.year}: ${numberFormat(row.count)} hospitalisations`);
+      .attr('role', 'button')
+      .attr('aria-controls', 'q1-tooltip')
+      .attr('aria-label', (row) => describeDataPoint(row, byYear, 'Point'));
 
     renderAnnotations(chart, rows, x, y, plotWidth, plotHeight);
     renderTooltips(bars, byYear);
