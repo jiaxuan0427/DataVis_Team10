@@ -5,7 +5,7 @@
   <meta name="description" content="Explore hospitalised road injury data in Australia through five research questions.">
   <title>Australian Road Injury Data Storytelling</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/style.css"><script src="js/main.js" defer></script><script src="js/homepage.js" defer></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/style.css"><script src="js/main.js" defer></script><script src="js/homepage.js" defer></script><script src="js/data-sources.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -178,17 +178,144 @@
       </section><nav class="question-pager section-shell" aria-label="Research question pages"><a href="#q4" data-view-link="q4">&#8592; Previous: Age &amp; Road-user Patterns</a><a href="#visualise" data-view-link="visualise">Back to research hub <b>Explore all questions &#8594;</b></a></nav>
     </section>
 
-    <section class="page-view" id="view-data-sources" data-page="data-sources" hidden><section class="page-intro section-shell"><p class="eyebrow"><span class="eyebrow-line"></span>Data &middot; Documentation</p><h1>Know what&#8217;s<br><em>behind the story</em></h1><p>Clear documentation helps readers understand what the data can show, where it comes from and where its limits may be.</p><div class="page-progress"><span>DATA</span><i></i><span>NOTES</span><small>TRANSPARENCY FIRST</small></div></section><section class="sources-section"><div class="section-shell"><div class="source-grid">
-      <article class="source-card" id="dataset-overview"><span class="source-number">01</span><div><h3>Dataset Overview</h3><p>Dataset description, coverage, collection period and unit of analysis will be added after verification against the project dataset.</p><span class="source-status">Project details to be confirmed</span></div><span class="source-icon">&#8599;</span></article>
-      <article class="source-card" id="references"><span class="source-number">02</span><div><h3>Data Sources &amp; References</h3><p>Official source citations and links will be listed here once checked against the project data.</p><span class="source-status">References to be added</span></div><span class="source-icon">&#8599;</span></article>
-      <article class="source-card" id="data-dictionary"><span class="source-number">03</span><div><h3>Data Dictionary</h3><p>Field names, definitions, formats and category meanings will be documented here.</p><span class="source-status">Dictionary to be added</span></div><span class="source-icon">&#8599;</span></article>
-      <article class="source-card" id="data-limitations"><span class="source-number">04</span><div><h3>Data Limitations</h3><p>Known coverage constraints, caveats and interpretation limits will be documented here.</p><span class="source-status">Limitations to be confirmed</span></div><span class="source-icon">&#8599;</span></article>
-    </div></div></section><section class="next-step section-shell"><p class="eyebrow">Use with care</p><p>Dataset metadata and references are intentionally left for confirmation from verified analysis and source material.</p><a class="text-link" href="#visualise" data-view-link="visualise">Browse the research questions <span>&#8594;</span></a></section></section>
+    <section class="page-view" id="view-data-sources" data-page="data-sources" hidden>
+      <section class="page-intro section-shell">
+        <p class="eyebrow"><span class="eyebrow-line"></span>Data &middot; Documentation</p>
+        <h1>Where the data <em>comes from</em></h1>
+        <p>Official data and documentation for our Australian road injury research.</p>
+      </section>
+      <section class="sources-section resource-sources">
+        <div class="section-shell">
+          <div class="resource-section-heading">
+            <p class="eyebrow">Four source materials</p>
+            <p>Turn each card to see what it contains, how to interpret it and download the original resource.</p>
+          </div>
+          <div class="resource-carousel" data-resource-carousel tabindex="0" aria-label="Data sources carousel. Use the arrow keys to change resources.">
+            <div class="resource-stage" aria-live="off">
+              <article class="resource-card is-active" data-resource-card data-resource-title="National Hospitalised Injury Data">
+                <div class="resource-card-inner">
+                  <button class="resource-face resource-face-front" type="button" aria-label="Flip resource 1, National Hospitalised Injury Data, to view details">
+                    <span class="resource-front-top"><span>RESOURCE 01</span><span>01 / 04</span></span>
+                    <span class="resource-front-content">
+                      <span class="resource-kicker">Primary dataset</span>
+                      <span class="resource-title">National Hospitalised<br>Injury Data</span>
+                      <span class="resource-summary">A national picture of hospitalised injuries from road crashes.</span>
+                    </span>
+                    <span class="resource-meta"><span>BITRE &middot; Australian Government</span><span>Australia &middot; 2011&ndash;2021</span></span>
+                    <span class="resource-flip-cue">Click to flip</span>
+                  </button>
+                  <div class="resource-face resource-face-back" tabindex="-1" aria-hidden="true" inert>
+                    <div class="resource-back-top"><span>RESOURCE 01 &middot; PRIMARY DATASET</span><span>2011&ndash;2021</span></div>
+                    <h2>National Hospitalised Injury Data</h2>
+                    <p class="resource-lead">National tables of hospitalised road-crash injury counts, published for Australia from 2011 to 2021.</p>
+                    <div class="resource-detail-grid">
+                      <div><h3>What it contains</h3><p>Annual counts and breakdowns by road-user group, sex, age group and remoteness. The workbook also includes half-yearly raw data and bed-day fields.</p></div>
+                      <div><h3>How to read it</h3><p>The dictionary describes the source as hospital separation data from the AIHW National Hospital Morbidity Database. These are counts, not population-adjusted rates.</p></div>
+                    </div>
+                    <p class="resource-note"><strong>Interpretation note</strong> The dictionary flags a Victoria series break from 2012 and an NSW emergency-department admission policy change from 2017.</p>
+                    <div class="resource-actions"><a class="resource-download" href="data/resources/hospitalisation_injury_publication_sep2023.xlsx" download>Download resource <span aria-hidden="true">&#8599;</span></a></div>
+                  </div>
+                </div>
+              </article>
+
+              <article class="resource-card" data-resource-card data-resource-title="First Nations Hospitalised Injuries" hidden>
+                <div class="resource-card-inner">
+                  <button class="resource-face resource-face-front" type="button" aria-label="Flip resource 2, First Nations Hospitalised Injuries, to view details">
+                    <span class="resource-front-top"><span>RESOURCE 02</span><span>02 / 04</span></span>
+                    <span class="resource-front-content">
+                      <span class="resource-kicker">Population perspective</span>
+                      <span class="resource-title">First Nations<br>Hospitalised Injuries</span>
+                      <span class="resource-summary">A companion dataset comparing counts across First Nations status.</span>
+                    </span>
+                    <span class="resource-meta"><span>Companion workbook to the national publication</span><span>Australia &middot; 2011&ndash;2021</span></span>
+                    <span class="resource-flip-cue">Click to flip</span>
+                  </button>
+                  <div class="resource-face resource-face-back" tabindex="-1" aria-hidden="true" inert>
+                    <div class="resource-back-top"><span>RESOURCE 02 &middot; POPULATION PERSPECTIVE</span><span>2011&ndash;2021</span></div>
+                    <h2>First Nations Hospitalised Injuries</h2>
+                    <p class="resource-lead">Annual tables compare First Nations peoples, non-Indigenous Australians and the total; companion tables examine injury patterns in more detail.</p>
+                    <div class="resource-detail-grid">
+                      <div><h3>What it contains</h3><p>Tables cover annual counts, road-user group, age group, remoteness and counterparty. Raw data includes calendar year, half-year, First Nations status, counts and bed days.</p></div>
+                      <div><h3>How to read it</h3><p>Some detailed table cells are marked &ldquo;n.p.&rdquo; in the workbook. Use the accompanying dictionary for the scope, coding and category context.</p></div>
+                    </div>
+                    <p class="resource-note"><strong>Interpretation note</strong> These are hospitalisation counts. The dictionary notes that counts can be affected by jurisdictional changes in recording and inclusion practices.</p>
+                    <div class="resource-actions"><a class="resource-download" href="data/resources/First-Nations-hospitalised-injuries-2023.xlsx" download>Download resource <span aria-hidden="true">&#8599;</span></a></div>
+                  </div>
+                </div>
+              </article>
+
+              <article class="resource-card" data-resource-card data-resource-title="State and Territory Hospitalisation Data" hidden>
+                <div class="resource-card-inner">
+                  <button class="resource-face resource-face-front" type="button" aria-label="Flip resource 3, State and Territory Hospitalisation Data, to view details">
+                    <span class="resource-front-top"><span>RESOURCE 03</span><span>03 / 04</span></span>
+                    <span class="resource-front-content">
+                      <span class="resource-kicker">Place &middot; geography</span>
+                      <span class="resource-title">State and Territory<br>Hospitalisation Data</span>
+                      <span class="resource-summary">Explore how recorded counts vary across Australia&#8217;s jurisdictions.</span>
+                    </span>
+                    <span class="resource-meta"><span>BITRE &middot; Australian Government</span><span>Eight jurisdictions &middot; 2011&ndash;2021</span></span>
+                    <span class="resource-flip-cue">Click to flip</span>
+                  </button>
+                  <div class="resource-face resource-face-back" tabindex="-1" aria-hidden="true" inert>
+                    <div class="resource-back-top"><span>RESOURCE 03 &middot; PLACE</span><span>2011&ndash;2021</span></div>
+                    <h2>State and Territory Hospitalisation Data</h2>
+                    <p class="resource-lead">Annual hospitalised injury counts are presented for all eight Australian states and territories</p>
+                    <div class="resource-detail-grid">
+                      <div><h3>What it contains</h3><p>Tables break down counts by state or territory, road-user group, sex, age group and counterparty. The raw sheet also includes half-year, traffic cause and bed-day fields.</p></div>
+                      <div><h3>How to read it</h3><p>The workbook covers 2011&ndash;2021. Its counts describe recorded hospitalisations; they are not population-adjusted rates.</p></div>
+                    </div>
+                    <p class="resource-note"><strong>Interpretation note</strong> Consult the dictionary&#8217;s Victoria and NSW data notes before comparing those jurisdictions across years.</p>
+                    <div class="resource-actions"><a class="resource-download" href="data/resources/state-and-territory-hospitalisation-injury-publication-2023.xlsx" download>Download resource <span aria-hidden="true">&#8599;</span></a></div>
+                  </div>
+                </div>
+              </article>
+
+              <article class="resource-card" data-resource-card data-resource-title="Data Dictionary" hidden>
+                <div class="resource-card-inner">
+                  <button class="resource-face resource-face-front" type="button" aria-label="Flip resource 4, Data Dictionary, to view details">
+                    <span class="resource-front-top"><span>RESOURCE 04</span><span>04 / 04</span></span>
+                    <span class="resource-front-content">
+                      <span class="resource-kicker">Definitions &middot; documentation</span>
+                      <span class="resource-title">Data Dictionary</span>
+                      <span class="resource-summary">The guide to the dataset&#8217;s scope, categories and interpretation.</span>
+                    </span>
+                    <span class="resource-meta"><span>BITRE &middot; Australian Government</span><span>September 2023</span></span>
+                    <span class="resource-flip-cue">Click to flip</span>
+                  </button>
+                  <div class="resource-face resource-face-back" tabindex="-1" aria-hidden="true" inert>
+                    <div class="resource-back-top"><span>RESOURCE 04 &middot; DOCUMENTATION</span><span>SEPTEMBER 2023</span></div>
+                    <h2>Data Dictionary</h2>
+                    <p class="resource-lead">A six-page companion guide explaining how the hospitalised injury tables are sourced, scoped and grouped.</p>
+                    <div class="resource-detail-grid">
+                      <div><h3>What it explains</h3><p>Hospital separation records, the 2011&ndash;2021 inclusion period, ICD-10-AM coding, and the road-user, counterparty, age, remoteness and bed-day concepts used in the tables.</p></div>
+                      <div><h3>Why it matters</h3><p>It describes the AIHW National Hospital Morbidity Database as the source and explains that the tables report counts rather than population-adjusted rates.</p></div>
+                    </div>
+                    <p class="resource-note"><strong>Key caveats</strong> It documents a Victoria series break from 2012 and an NSW admission-policy change from 2017. It also describes the inclusion and exclusion rules used to define hospital separations.</p>
+                    <div class="resource-actions"><a class="resource-download" href="data/resources/data%20dictionary.pdf" download>Download resource <span aria-hidden="true">&#8599;</span></a></div>
+                  </div>
+                </div>
+              </article>
+            </div>
+            <div class="resource-controls" aria-label="Carousel controls">
+              <button class="resource-nav-button" type="button" data-resource-previous disabled aria-label="Previous resource"><span aria-hidden="true">&#8592;</span><span>Previous</span></button>
+              <div class="resource-pagination">
+                <span><b data-resource-current>01</b> / 04</span>
+                <span class="resource-progress-track" data-resource-progress role="progressbar" aria-label="Resource progress" aria-valuemin="1" aria-valuemax="4" aria-valuenow="1"><i></i></span>
+              </div>
+              <button class="resource-nav-button" type="button" data-resource-next aria-label="Next resource"><span>Next</span><span aria-hidden="true">&#8594;</span></button>
+            </div>
+            <p class="resource-sr-only" data-resource-live aria-live="polite" aria-atomic="true"></p>
+            <p class="resource-keyboard-hint">Use the arrow keys to move between resources. Press Escape to return to a card front.</p>
+          </div>
+        </div>
+      </section>
+    </section>
 
     <section class="page-view" id="view-about" data-page="about" hidden><section class="page-intro section-shell"><p class="eyebrow"><span class="eyebrow-line"></span>About the project</p><h1>Turning data<br>into <em>understanding.</em></h1><p>A student project exploring hospitalised road injury data in Australia through focused research questions and a considered data storytelling approach.</p></section><section class="about-section section-shell"><div class="about-side"><p class="eyebrow">The project</p><span class="about-mark" aria-hidden="true">R<span>&#8594;</span></span><p class="about-side-note">COS30045<br>Data Visualisation<br>Swinburne University</p></div><div class="about-main"><p class="about-lead">Australian Road Injury Data Storytelling is developed as part of COS30045 Data Visualisation at Swinburne University of Technology.</p><div class="about-details"><article><h3>Project background</h3><p>The project examines hospitalised road injury data and frames the analysis through five research questions. Further background will be added by the team.</p></article><article><h3>Purpose &amp; objectives</h3><p>Present road injury patterns clearly, make the data easier to interpret and explain the context behind each view.</p></article><article><h3>Our team</h3><p>Project team members and contributions will be added here.</p><span class="source-status">Team details to be provided</span></article><article><h3>Our approach</h3><p>Each visual story starts with a research question, uses verified project data, and makes its context and limitations visible.</p></article></div></div></section><section class="about-values"><div class="section-shell"><p class="eyebrow">A thoughtful reading of data</p><div class="values-grid"><article><span>01</span><h2>Ask clearly.</h2><p>Each view is guided by a focused research question.</p></article><article><span>02</span><h2>Show context.</h2><p>Definitions and data notes explain what is compared.</p></article><article><span>03</span><h2>Interpret carefully.</h2><p>Findings will reflect verified results and acknowledge limits.</p></article></div></div></section></section>
   </main>
 
-  <footer class="site-footer"><div class="section-shell footer-main"><a class="brand footer-brand" href="#home" data-view-link="home"><span class="brand-mark"><span></span><span></span><span></span></span><span class="brand-name">Road Injury<br><b>Data Stories</b></span></a><p>A student-led data storytelling project<br>COS30045 &middot; Swinburne University of Technology</p><a class="back-top" href="#home" data-view-link="home">Back to top <span>&#8593;</span></a></div><div class="section-shell footer-bottom"><span>Australian Road Injury Data Storytelling</span><span>Grounded in verified data.</span></div></footer>
+  <footer class="site-footer"><div class="section-shell footer-main"><p class="footer-credit">@COS30045 Data Visualisation</p><p class="footer-authors">by Jia Xuan KEE &amp; Filicia Jing Xuan WONG</p></div></footer>
+  <button class="back-top" type="button" aria-label="Back to top">Back to top <span aria-hidden="true">&#8593;</span></button>
   <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
   <script src="js/q1.js"></script>
   <script src="js/q2.js"></script>

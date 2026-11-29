@@ -1,5 +1,7 @@
 ﻿(() => {
   const menuToggle = document.querySelector('.menu-toggle');
+  const backToTop = document.querySelector('.back-top');
+  const siteFooter = document.querySelector('.site-footer');
   const navigation = document.querySelector('.primary-nav');
   const dropdowns = [...document.querySelectorAll('.dropdown')];
   const views = [...document.querySelectorAll('[data-page]')];
@@ -20,6 +22,26 @@
     menuToggle?.setAttribute('aria-expanded', 'false');
     menuToggle?.setAttribute('aria-label', 'Open navigation');
     navigation?.classList.remove('is-open');
+  }
+
+  backToTop?.addEventListener('click', () => {
+    const currentView = document.querySelector('.page-view:not([hidden])');
+    if (currentView) currentView.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    else window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  if (backToTop && siteFooter) {
+    let footerPositionFrame = 0;
+    const keepBackToTopAboveFooter = () => {
+      cancelAnimationFrame(footerPositionFrame);
+      footerPositionFrame = requestAnimationFrame(() => {
+        const footerOverlap = Math.max(0, window.innerHeight - siteFooter.getBoundingClientRect().top);
+        backToTop.style.setProperty('--back-top-clearance', `${footerOverlap + 20}px`);
+      });
+    };
+    window.addEventListener('scroll', keepBackToTopAboveFooter, { passive: true });
+    window.addEventListener('resize', keepBackToTopAboveFooter);
+    keepBackToTopAboveFooter();
   }
 
   function viewFromHash() {
